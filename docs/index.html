@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <title>Phàm Nhân Tu Tiên</title>
+  <meta name="theme-color" content="#fbf9f5">
+  <meta name="description" content="Đọc Phàm Nhân Tu Tiên">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #f4f1ea;
+      --bg-sidebar: #fbf9f5;
+      --bg-toolbar: rgba(251, 249, 245, 0.92);
+      --bg-hover: #ece6d8;
+      --border-color: #e2dcd0;
+      --text-main: #24211c;
+      --text-muted: #6e685f;
+      --accent: #2f6f4e;
+      --accent-hover: #24573d;
+      --font-size: 19px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body.theme-light {
+      --bg-body: #ffffff;
+      --bg-sidebar: #f7f8fa;
+      --bg-toolbar: rgba(247, 248, 250, 0.92);
+      --bg-hover: #eef0f4;
+      --border-color: #e5e7eb;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+    }
+
+    body.theme-dark {
+      --bg-body: #141516;
+      --bg-sidebar: #1c1d20;
+      --bg-toolbar: rgba(28, 29, 32, 0.92);
+      --bg-hover: #2a2c31;
+      --border-color: #2f3238;
+      --text-main: #d4d6db;
+      --text-muted: #8e949e;
+      --accent: #4aa374;
+      --accent-hover: #5cb887;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-body);
+      color: var(--text-main);
+      transition: background 0.2s ease, color 0.2s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Thanh tiến độ đọc trên cùng */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 0.1s linear;
+    }
+
+    /* Lớp phủ mờ khi mở menu trên mobile */
+    #drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(2px);
+      z-index: 40;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    #drawer-backdrop.show {
+      display: block;
+      opacity: 1;
+    }
+
+    /* Sidebar / Mục lục */
+    #sidebar {
+      width: 310px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 50;
+    }
+
+    .sidebar-header {
+      padding: calc(12px + var(--safe-top)) 12px 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--accent);
+      letter-spacing: 0.2px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-body);
+      color: var(--text-main);
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .icon-btn:active {
+      background: var(--bg-hover);
+      transform: scale(0.95);
+    }
+    .icon-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    #btn-close-sidebar {
+      display: none;
+    }
+
+    /* Khung tìm kiếm ẩn/hiện mượt mà */
+    .search-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.22s ease, opacity 0.18s ease;
+      background: var(--bg-sidebar);
+      flex-shrink: 0;
+    }
+    .search-collapse.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .search-collapse-inner {
+      overflow: hidden;
+    }
+
+    .search-box {
+      padding: 10px 12px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .search-box input {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 0 11px;
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 15px;
+      background: var(--bg-body);
+      color: var(--text-main);
+      outline: none;
+    }
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-box button {
+      height: 38px;
+      padding: 0 11px;
+      background: var(--bg-body);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .search-box button:active {
+      background: var(--bg-hover);
+    }
+
+    #chapter-list {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      list-style: none;
+      padding-bottom: calc(16px + var(--safe-bottom));
+    }
+
+    #chapter-list li {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-color);
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1.45;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #chapter-list li:hover {
+      background: var(--bg-hover);
+    }
+    #chapter-list li.active {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Khu vực đọc chính */
+    #main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Thanh công cụ trên cùng */
+    #toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: calc(8px + var(--safe-top)) 16px 8px;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--bg-toolbar);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      flex-shrink: 0;
+      z-index: 20;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    body.zen-mode #toolbar {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    #btn-menu {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 11px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-body);
+      color: var(--text-main);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    #mini-chap-label {
+      display: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      height: 36px;
+      min-width: 38px;
+      padding: 0 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-body);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .tool-btn:active {
+      background: var(--bg-hover);
+      transform: scale(0.96);
+    }
+
+    .theme-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-left: 4px;
+    }
+
+    .theme-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--border-color);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .theme-dot.active {
+      border-color: var(--accent);
+      transform: scale(1.12);
+      box-shadow: 0 0 0 2px var(--bg-sidebar), 0 0 0 3.5px var(--accent);
+    }
+
+    /* Khung cuộn văn bản */
+    #reader-container {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 28px 24px calc(64px + var(--safe-bottom));
+      display: flex;
+      justify-content: center;
+    }
+
+    #reader {
+      max-width: 720px;
+      width: 100%;
+    }
+
+    #chapter-title {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.38;
+      margin-bottom: 24px;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 14px;
+      text-wrap: balance;
+    }
+
+    #chapter-content {
+      font-size: var(--font-size);
+      line-height: 1.85;
+      letter-spacing: 0.005em;
+      text-align: left;
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
+
+    #chapter-content p {
+      margin-bottom: 1.05em;
+      text-indent: 1.5em;
+    }
+
+    /* Cụm nút chuyển chương cuối bài */
+    .nav-buttons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 36px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .nav-buttons button {
+      height: 46px;
+      padding: 0 16px;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .nav-buttons button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .nav-buttons button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+    .nav-buttons button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    #btn-prev, #btn-next {
+      flex: 1;
+    }
+
+    #btn-toc-bottom {
+      display: none;
+      background: var(--bg-sidebar);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 0 14px;
+      flex-shrink: 0;
+    }
+
+    .status {
+      padding: 24px 12px;
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      text-indent: 0 !important;
+    }
+
+    /* Desktop vẫn giữ mở thanh search cho tiện */
+    @media (min-width: 769px) {
+      .search-collapse {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        border-bottom: 1px solid var(--border-color);
+      }
+      #btn-toggle-search {
+        display: none;
+      }
+    }
+
+    /* Tối ưu riêng cho Mobile */
+    @media (max-width: 768px) {
+      #sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 84vw;
+        max-width: 330px;
+        transform: translateX(-100%);
+        visibility: hidden;
+        box-shadow: none;
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.26s, box-shadow 0.26s ease;
+      }
+      #sidebar.open {
+        transform: translateX(0);
+        visibility: visible;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s, box-shadow 0.26s ease;
+      }
+
+      #btn-close-sidebar {
+        display: inline-flex;
+      }
+
+      #btn-menu {
+        display: inline-flex;
+      }
+
+      #mini-chap-label {
+        display: inline-block;
+      }
+
+      #btn-toc-bottom {
+        display: flex;
+      }
+
+      /* Bỏ blur (tốn GPU/RAM trên điện thoại yếu) */
+      #drawer-backdrop {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      #toolbar {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: var(--bg-sidebar);
+        padding-left: 10px;
+        padding-right: 10px;
+        gap: 8px;
+      }
+
+      .toolbar-right { gap: 5px; }
+      .tool-btn { height: 34px; min-width: 34px; padding: 0 8px; }
+      #btn-menu { height: 34px; padding: 0 10px; }
+      .theme-group { gap: 9px; margin-left: 4px; padding-right: 3px; }
+      .theme-dot { width: 20px; height: 20px; }
+      .theme-dot.active { transform: none; }
+
+      #reader-container {
+        padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(56px + var(--safe-bottom)) max(16px, env(safe-area-inset-left, 0px));
+      }
+
+      #chapter-title {
+        font-size: 20px;
+        margin-bottom: 18px;
+        padding-bottom: 12px;
+      }
+
+      #chapter-content {
+        line-height: 1.78;
+      }
+
+      #chapter-content p {
+        margin-bottom: 0.95em;
+        text-indent: 1.35em;
+      }
+    }
+
+    /* Màn hình rất hẹp: rút gọn thanh công cụ cho khỏi tràn */
+    @media (max-width: 400px) {
+      #btn-menu .lbl { display: none; }
+      #btn-menu { padding: 0 11px; font-size: 16px; }
+      #mini-chap-label { font-size: 12.5px; }
+      .tool-btn { min-width: 32px; padding: 0 7px; }
+      .theme-group { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="progress-bar"></div>
+  <div id="drawer-backdrop" onclick="toggleSidebar(false)"></div>
+
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <span>Phàm Nhân Tu Tiên</span>
+      <div class="sidebar-actions">
+        <button id="btn-toggle-search" class="icon-btn" onclick="toggleSearchBox()" title="Tìm số chương" aria-label="Tìm số chương">🔍</button>
+        <button class="icon-btn" onclick="rebuildIndex()" title="Cập nhật danh sách chương" aria-label="Cập nhật mục lục">↻</button>
+        <button id="btn-close-sidebar" class="icon-btn" onclick="toggleSidebar(false)" aria-label="Đóng mục lục">✕</button>
+      </div>
+    </div>
+
+    <div id="search-collapse" class="search-collapse">
+      <div class="search-collapse-inner">
+        <div class="search-box">
+          <input type="number" id="search-input" inputmode="numeric" placeholder="Nhập số chương (vd: 801)..." min="1">
+          <button onclick="clearSearch()" title="Xóa tìm kiếm">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <ul id="chapter-list">
+      <li class="status">Đang tải danh sách chương...</li>
+    </ul>
+  </aside>
+
+  <main id="main-area">
+    <header id="toolbar">
+      <div class="toolbar-left">
+        <button id="btn-menu" onclick="toggleSidebar(true)" aria-label="Mục lục">☰<span class="lbl"> Mục lục</span></button>
+        <span id="mini-chap-label"></span>
+      </div>
+
+      <div class="toolbar-right">
+        <button class="tool-btn" onclick="changeFontSize(-1)" title="Giảm cỡ chữ">A-</button>
+        <button class="tool-btn" onclick="changeFontSize(1)" title="Tăng cỡ chữ">A+</button>
+        <div class="theme-group">
+          <button class="theme-dot" data-theme="sepia" style="background:#f4f1ea;" onclick="setTheme('sepia')" title="Nền vàng dịu"></button>
+          <button class="theme-dot" data-theme="light" style="background:#ffffff;" onclick="setTheme('light')" title="Nền trắng"></button>
+          <button class="theme-dot" data-theme="dark" style="background:#141516;" onclick="setTheme('dark')" title="Nền tối"></button>
+        </div>
+      </div>
+    </header>
+
+    <div id="reader-container">
+      <article id="reader">
+        <h1 id="chapter-title">Chọn một chương ở Mục lục để bắt đầu đọc</h1>
+        <div id="chapter-content"></div>
+        <nav class="nav-buttons" id="nav-bar" style="display:none;">
+          <button id="btn-prev" onclick="changeChapter(-1)">← Trước</button>
+          <button id="btn-toc-bottom" onclick="toggleSidebar(true)">☰ Mục lục</button>
+          <button id="btn-next" onclick="changeChapter(1)">Sau →</button>
+        </nav>
+      </article>
+    </div>
+  </main>
+
+  <script>
+    const LS_LIST = 'cache_chapter_list'; // { v, chapters }
+    const LS_STATE = 'reader_state';      // { num, ratio, t }
+
+    const readerContainer = document.getElementById('reader-container');
+    let allChapters = [];
+    let currentIndex = -1;
+    let contentReady = false;
+    let started = false;
+    let currentFontSize = parseInt(localStorage.getItem('reader_font_size') || '19', 10);
+    let saveTimer = null;
+    let listDirty = false;
+    let loadToken = 0; // chống race khi bấm chuyển chương nhanh
+
+    function lsGetJSON(key) {
+      try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+    }
+    function lsSetJSON(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* đầy bộ nhớ: bỏ qua */ }
+    }
+
+    /* ---------- Lấy dữ liệu (thay cho google.script.run) ---------- */
+    async function fetchIndex() {
+      const res = await fetch('index.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function fetchChapterText(num) {
+      const res = await fetch('c/' + num + '.txt');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    }
+
+    function prefetchNext(index) {
+      // Tải trước chương kế (Service Worker sẽ cache) để bấm "Sau" là có ngay
+      const next = allChapters[index + 1];
+      if (next && navigator.onLine) fetch('c/' + next.n + '.txt').catch(() => {});
+    }
+
+    /* ---------- Lưu vị trí đọc ---------- */
+    function persistState(num, ratio) {
+      lsSetJSON(LS_STATE, { num, ratio, t: Date.now() });
+    }
+
+    function saveState() {
+      if (currentIndex < 0 || !contentReady) return;
+      const chap = allChapters[currentIndex];
+      if (!chap) return;
+      const max = readerContainer.scrollHeight - readerContainer.clientHeight;
+      const ratio = max > 0 ? readerContainer.scrollTop / max : 0;
+      persistState(chap.n, Math.round(ratio * 10000) / 10000);
+    }
+
+    function getSavedState() {
+      const st = lsGetJSON(LS_STATE);
+      return st && st.num != null ? st : null;
+    }
+
+    // Lưu khi ẩn tab / chuyển app / đóng trang (mobile hay kill nền)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveState();
+    });
+    window.addEventListener('pagehide', saveState);
+    window.addEventListener('beforeunload', saveState);
+
+    /* ---------- Khởi động ---------- */
+    window.onload = async () => {
+      applySettings();
+      registerSW();
+
+      // Hiện ngay từ cache, sau đó làm mới danh sách ngầm
+      const cached = lsGetJSON(LS_LIST);
+      if (cached && Array.isArray(cached.chapters) && cached.chapters.length) {
+        setChapters(cached.chapters);
+        restoreLastChapter();
+        refreshIndexSilently(cached.v);
+      } else {
+        document.getElementById('chapter-list').innerHTML = '<li class="status">Đang tải danh sách chương...</li>';
+        try {
+          const data = await fetchIndex();
+          lsSetJSON(LS_LIST, data);
+          setChapters(data.chapters);
+          restoreLastChapter();
+        } catch (err) {
+          document.getElementById('chapter-list').innerHTML =
+            `<li class="status">Không tải được danh sách chương (${escapeHtml(err.message)}). Hãy kiểm tra mạng rồi tải lại trang.</li>`;
+        }
+      }
+    };
+
+    async function refreshIndexSilently(oldVersion) {
+      try {
+        const data = await fetchIndex();
+        if (data.v === oldVersion) return;
+        lsSetJSON(LS_LIST, data);
+        const curNum = currentIndex >= 0 && allChapters[currentIndex] ? allChapters[currentIndex].n : null;
+        setChapters(data.chapters);
+        if (curNum != null) currentIndex = allChapters.findIndex(c => c.n == curNum);
+        refreshList();
+      } catch (e) { /* offline: dùng bản cache */ }
+    }
+
+    function registerSW() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+    }
+
+    function applySettings() {
+      document.documentElement.style.setProperty('--font-size', currentFontSize + 'px');
+      setTheme(localStorage.getItem('reader_theme') || 'sepia');
+    }
+
+    function changeFontSize(delta) {
+      saveState();
+      currentFontSize = Math.min(28, Math.max(14, currentFontSize + delta));
+      document.documentElement.style.setProperty('--font-size', currentFontSize + 'px');
+      localStorage.setItem('reader_font_size', currentFontSize);
+      // Giữ nguyên vị trí đọc theo tỉ lệ sau khi đổi cỡ chữ
+      const st = lsGetJSON(LS_STATE);
+      if (st && contentReady) requestAnimationFrame(() => applyScrollRatio(st.ratio));
+    }
+
+    function applyScrollRatio(ratio) {
+      const max = readerContainer.scrollHeight - readerContainer.clientHeight;
+      readerContainer.scrollTop = max > 0 ? ratio * max : 0;
+      updateProgressBar();
+    }
+
+    // Mobile: mục lục ~2500 <li> chỉ dựng khi mở drawer để đỡ tốn RAM
+    function refreshList() {
+      const open = document.getElementById('sidebar').classList.contains('open');
+      if (window.innerWidth > 768 || open) {
+        renderList(allChapters);
+        listDirty = false;
+      } else {
+        listDirty = true;
+      }
+    }
+
+    function setChapters(chapters) {
+      allChapters = chapters.map((c, idx) => ({ ...c, _idx: idx }));
+      refreshList();
+    }
+
+    function restoreLastChapter() {
+      started = true;
+      const st = getSavedState();
+      if (st) {
+        const idx = allChapters.findIndex(c => c.n == st.num);
+        if (idx !== -1) {
+          openChapter(idx, true);
+          return;
+        }
+      }
+      if (window.innerWidth <= 768) toggleSidebar(true);
+    }
+
+    function setTheme(theme) {
+      document.body.classList.remove('theme-light', 'theme-dark');
+      if (theme === 'light') document.body.classList.add('theme-light');
+      if (theme === 'dark') document.body.classList.add('theme-dark');
+
+      document.querySelectorAll('.theme-dot').forEach(dot => {
+        dot.classList.toggle('active', dot.dataset.theme === theme);
+      });
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = { dark: '#1c1d20', light: '#f7f8fa' }[theme] || '#fbf9f5';
+      localStorage.setItem('reader_theme', theme);
+    }
+
+    function toggleSearchBox(forceState) {
+      const box = document.getElementById('search-collapse');
+      const btn = document.getElementById('btn-toggle-search');
+      const input = document.getElementById('search-input');
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : !box.classList.contains('open');
+
+      box.classList.toggle('open', shouldOpen);
+      btn.classList.toggle('active', shouldOpen);
+
+      if (shouldOpen) {
+        setTimeout(() => input.focus(), 120);
+      } else {
+        input.blur();
+        if (input.value.trim() !== '') {
+          input.value = '';
+          renderList(allChapters);
+        }
+      }
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('search-input');
+      input.value = '';
+      renderList(allChapters);
+      if (window.innerWidth <= 768) {
+        toggleSearchBox(false);
+      } else {
+        input.focus();
+      }
+    }
+
+    function toggleSidebar(forceState) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('drawer-backdrop');
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('open');
+
+      sidebar.classList.toggle('open', shouldOpen);
+      backdrop.classList.toggle('show', shouldOpen);
+
+      if (shouldOpen) {
+        if (listDirty) {
+          renderList(allChapters);
+          listDirty = false;
+        }
+        const activeItem = document.querySelector('#chapter-list li.active');
+        if (activeItem) {
+          activeItem.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+      } else if (window.innerWidth <= 768) {
+        toggleSearchBox(false);
+      }
+    }
+
+    function renderList(list) {
+      const ul = document.getElementById('chapter-list');
+      if (!list.length) {
+        ul.innerHTML = '<li class="status">Không tìm thấy chương phù hợp</li>';
+        return;
+      }
+      ul.innerHTML = list.map(chap => {
+        const activeClass = chap._idx === currentIndex ? 'active' : '';
+        return `<li class="${activeClass}" data-idx="${chap._idx}" onclick="openChapter(${chap._idx})">${escapeHtml(chap.t)}</li>`;
+      }).join('');
+    }
+
+    document.getElementById('search-input').addEventListener('input', function(e) {
+      const keyword = e.target.value.trim();
+      if (!keyword) {
+        renderList(allChapters);
+        return;
+      }
+      renderList(allChapters.filter(c => String(c.n).includes(keyword)));
+    });
+
+    document.getElementById('search-input').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        const num = parseInt(e.target.value.trim(), 10);
+        const idx = allChapters.findIndex(c => c.n === num);
+        if (idx !== -1) {
+          e.target.blur();
+          openChapter(idx);
+        }
+      }
+    });
+
+    function renderChapterText(text, restore, ratio) {
+      const lines = text.split(/\r?\n/);
+      const bodyHtml = lines.slice(1)
+        .filter(line => line.trim() !== '')
+        .map(line => `<p>${escapeHtml(line.trim())}</p>`)
+        .join('');
+      document.getElementById('chapter-content').innerHTML = bodyHtml;
+      contentReady = true;
+
+      if (restore && ratio > 0) {
+        applyScrollRatio(ratio);
+        // Layout/font có thể đổi sau khi tải xong -> áp lại
+        requestAnimationFrame(() => applyScrollRatio(ratio));
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => applyScrollRatio(ratio));
+        }
+      }
+      updateProgressBar();
+      if (!restore) saveState();
+    }
+
+    async function openChapter(index, restoreScroll = false) {
+      if (index < 0 || index >= allChapters.length) return;
+      currentIndex = index;
+      contentReady = false;
+      const chap = allChapters[index];
+      const token = ++loadToken;
+
+      const st = getSavedState();
+      const isRestore = restoreScroll && st && st.num == chap.n;
+      const restoreRatio = isRestore ? (st.ratio || 0) : 0;
+      // Khi khôi phục thì giữ nguyên mốc thời gian cũ
+      if (!isRestore) persistState(chap.n, 0);
+
+      toggleSidebar(false);
+      document.body.classList.remove('zen-mode');
+
+      document.querySelectorAll('#chapter-list li').forEach(li => {
+        li.classList.toggle('active', parseInt(li.dataset.idx, 10) === index);
+      });
+
+      document.getElementById('chapter-title').innerText = chap.t;
+      document.getElementById('mini-chap-label').innerText = `Chương ${chap.n}`;
+      document.getElementById('nav-bar').style.display = 'flex';
+      document.getElementById('btn-prev').disabled = (index === 0);
+      document.getElementById('btn-next').disabled = (index === allChapters.length - 1);
+      document.title = `${chap.t} – Phàm Nhân Tu Tiên`;
+
+      readerContainer.scrollTop = 0;
+      document.getElementById('chapter-content').innerHTML = '<p class="status">Đang tải nội dung chương...</p>';
+      updateProgressBar();
+
+      try {
+        const text = await fetchChapterText(chap.n);
+        if (token !== loadToken) return; // đã chuyển sang chương khác
+        renderChapterText(text, restoreScroll, restoreRatio);
+        prefetchNext(index);
+      } catch (err) {
+        if (token !== loadToken) return;
+        document.getElementById('chapter-content').innerHTML =
+          `<p class="status">Không tải được chương (${escapeHtml(err.message)}). <a href="#" onclick="openChapter(${index}, ${restoreScroll}); return false;">Thử lại</a></p>`;
+      }
+    }
+
+    function changeChapter(delta) {
+      openChapter(currentIndex + delta, false);
+    }
+
+    readerContainer.addEventListener('scroll', () => {
+      updateProgressBar();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveState, 250);
+    }, { passive: true });
+
+    function updateProgressBar() {
+      const maxScroll = readerContainer.scrollHeight - readerContainer.clientHeight;
+      const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (readerContainer.scrollTop / maxScroll) * 100)) : 0;
+      document.getElementById('progress-bar').style.width = pct + '%';
+    }
+
+    document.getElementById('chapter-content').addEventListener('click', () => {
+      if (window.innerWidth <= 768 && window.getSelection().toString().length === 0) {
+        document.body.classList.toggle('zen-mode');
+      }
+    });
+
+    function rebuildIndex() {
+      // Trên site tĩnh: kiểm tra lại index.json trên server
+      refreshIndexSilently(null).then(() => alert('Đã cập nhật danh sách chương.'));
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
