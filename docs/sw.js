@@ -1,5 +1,5 @@
 // Service Worker: mở nhanh + đọc được cả khi mất mạng
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = 'shell-' + VERSION;
 const CHAPTER_CACHE = 'chapters-v1';
 const FONT_CACHE = 'fonts-v1';
@@ -47,7 +47,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
 
   // Danh sách chương: ưu tiên mạng, rớt thì dùng cache
-  if (url.pathname.endsWith('/index.json')) {
+  if (/\/index[12]?\.json$/.test(url.pathname)) {
     e.respondWith((async () => {
       const cache = await caches.open(SHELL_CACHE);
       try {
@@ -62,7 +62,7 @@ self.addEventListener('fetch', e => {
   }
 
   // Nội dung chương: cache trước
-  if (/\/c\/\d+\.txt$/.test(url.pathname)) {
+  if (/\/c[12]\/[\w-]+\.txt$/.test(url.pathname)) {
     e.respondWith((async () => {
       const cache = await caches.open(CHAPTER_CACHE);
       const hit = await cache.match(req);
