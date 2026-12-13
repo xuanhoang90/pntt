@@ -459,14 +459,13 @@
       flex: 1;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 28px 24px calc(36px + var(--safe-bottom));
+      padding: 28px 24px calc(28px + var(--safe-bottom));
     }
 
     #reader {
       max-width: 720px;
       width: 100%;
       margin: 0 auto;
-      padding-bottom: 24px;
     }
 
     #chapter-part-badge {
@@ -510,7 +509,6 @@
       align-items: center;
       gap: 10px;
       margin-top: 36px;
-      margin-bottom: calc(40px + var(--safe-bottom));
       padding-top: 20px;
       border-top: 1px solid var(--border-color);
     }
@@ -695,11 +693,7 @@
       .theme-dot.active { transform: none; }
 
       #reader-container {
-        padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(32px + var(--safe-bottom)) max(20px, env(safe-area-inset-left, 0px));
-      }
-
-      #reader {
-        padding-bottom: 24px;
+        padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(24px + var(--safe-bottom)) max(20px, env(safe-area-inset-left, 0px));
       }
 
       #chapter-title {
